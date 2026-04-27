@@ -57,4 +57,4 @@ app.get('/api/products', (req, res) => {
   });
 });
 
-app.listen(3001, () => console.log('Nexus Analytics API running on port 3001'));
+app.listen(3001, () => console.log('123 Analytics API running on port 3001'));

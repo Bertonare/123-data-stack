@@ -1,6 +1,6 @@
-# Nexus Analytics: Modern End-to-End Data Pipeline
+# 123 Analytics: Modern End-to-End Data Pipeline
 
-Nexus Analytics is a professional-grade, end-to-end data engineering and business intelligence project. It demonstrates a **Modern Data Stack (MDS)** architecture, utilizing high-performance local analytical storage, automated SQL transformations, and a premium interactive dashboard.
+123 Analytics is a professional-grade, end-to-end data engineering and business intelligence project. It demonstrates a **Modern Data Stack (MDS)** architecture, utilizing high-performance local analytical storage, automated SQL transformations, and a premium interactive dashboard.
 
 ## 🚀 Architecture Overview
 

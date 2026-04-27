@@ -28,7 +28,7 @@ export default async function Home() {
           <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-sky-500/50 to-transparent"></div>
           <div>
             <h1 className="font-heading text-4xl md:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-br from-white via-sky-100 to-sky-400 pb-2 drop-shadow-sm">
-              Nexus Analytics
+              123 Analytics
             </h1>
             <p className="text-slate-400 text-sm md:text-base font-medium flex items-center gap-3 mt-1">
               <span className="px-2 py-0.5 rounded-md bg-slate-800/50 border border-slate-700/50 text-sky-400">Executive Dashboard</span>
