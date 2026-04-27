@@ -1,0 +1,29 @@
+# Environments
+venv/
+.env
+.env.local
+
+# Database
+*.duckdb
+*.duckdb.wal
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+
+# dbt
+my_dbt_project/dbt_packages/
+my_dbt_project/target/
+my_dbt_project/logs/
+
+# Data
+data/raw/*.csv
+
+# OS
+.DS_Store
+Thumbs.db

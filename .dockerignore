@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log
+.next
+out
+build
+data/raw/*.csv
+*.duckdb
+venv
+.venv
+.git
+.gitignore
+README.md
+Makefile
+docker_compose_plan.md
+enterprise_roadmap.md

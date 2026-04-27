@@ -1,0 +1,7 @@
+dagster
+dagster-webserver
+dbt-duckdb
+pandas
+faker
+duckdb
+dlt[duckdb]

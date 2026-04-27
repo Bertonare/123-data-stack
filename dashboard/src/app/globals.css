@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-outfit);
+}
+
+body {
+  font-family: var(--font-sans), sans-serif;
+  background-color: #020617;
+  color: #f8fafc;
+}

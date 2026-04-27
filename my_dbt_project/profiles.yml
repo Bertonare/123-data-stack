@@ -1,0 +1,6 @@
+ecommerce_profile:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: '../ecommerce.duckdb'
