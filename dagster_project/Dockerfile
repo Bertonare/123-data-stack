@@ -1,17 +1,21 @@
-FROM python:3.10-slim
+FROM python:3.12-slim
 
-WORKDIR /opt/dagster/app
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# Install dependencies
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+WORKDIR /opt/app
 
-# Create a place to store dagster internal metadata
-ENV DAGSTER_HOME=/opt/dagster/dagster_home
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PATH="/opt/app/.venv/bin:$PATH" \
+    DAGSTER_HOME=/opt/dagster/dagster_home
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
 RUN mkdir -p $DAGSTER_HOME
-COPY workspace.yaml $DAGSTER_HOME
+COPY dagster_project/workspace.yaml $DAGSTER_HOME/workspace.yaml
+COPY dagster_project/dagster.yaml $DAGSTER_HOME/dagster.yaml
 
-# The code will be mounted from the host
 EXPOSE 3000
 
-CMD ["dagster", "dev", "-w", "/opt/dagster/dagster_home/workspace.yaml", "-h", "0.0.0.0", "-p", "3000"]
+CMD ["sh", "-c", "python dagster_project/ensure_db.py && dagster-webserver -w $DAGSTER_HOME/workspace.yaml -h 0.0.0.0 -p 3000"]

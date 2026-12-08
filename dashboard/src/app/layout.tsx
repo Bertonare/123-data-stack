@@ -13,8 +13,9 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Nexus Analytics | Modern Data Pipeline Dashboard",
-  description: "Executive dashboard powered by DuckDB, dbt, and Next.js, presenting real-time business intelligence for modern e-commerce.",
+  title: "123 Analytics | Modern Data Platform",
+  description:
+    "Executive lakehouse dashboard powered by dlt, DuckDB Parquet, dbt Medallion contracts, Dagster, FastAPI, and Next.js.",
 };
 
 export default function RootLayout({

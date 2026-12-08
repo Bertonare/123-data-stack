@@ -1,0 +1,70 @@
+name: 123 Analytics Slim CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies from lockfile
+        run: uv sync --frozen --no-install-project
+
+      - name: Run Ruff linter
+        run: uv run ruff check .
+
+      - name: Run SQLFluff dbt linter
+        run: uv run sqlfluff lint --disable-progress-bar my_dbt_project/models
+
+      - name: Generate ephemeral Bronze data and run dbt build + freshness
+        run: |
+          uv run python -m ingestion.cli --customers 60 --orders 120
+          cd my_dbt_project
+          uv run dbt build
+          uv run dbt source freshness
+          uv run dbt docs generate
+
+      - name: Run WAP publish and pytest suite
+        run: |
+          uv run python -m ingestion.publish
+          uv run pytest -v
+
+  dashboard-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint and build Next.js dashboard
+        run: |
+          npm run lint
+          npm run build

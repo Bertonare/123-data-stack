@@ -1,5 +1,5 @@
 name: 'ecommerce'
-version: '1.0.0'
+version: '2.0.0'
 config-version: 2
 
 profile: 'ecommerce_profile'
@@ -15,9 +15,25 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
+vars:
+  bronze_path: "{{ env_var('BRONZE_DIR', '../data/lakehouse/bronze') }}"
+  gold_path: "{{ env_var('GOLD_DIR', '../data/lakehouse/gold') }}"
+
 models:
   ecommerce:
     staging:
+      +schema: silver
       +materialized: view
-    marts:
+    intermediate:
+      +schema: silver
       +materialized: table
+    marts:
+      +schema: gold
+      +materialized: table
+    metrics:
+      +schema: gold
+      +materialized: table
+
+snapshots:
+  ecommerce:
+    +target_schema: silver

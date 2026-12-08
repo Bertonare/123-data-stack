@@ -1,82 +1,138 @@
 version: '3.8'
 
 services:
-  # 1. Custom Backend (Express API)
-  api:
-    build: 
-      context: .
-      dockerfile: Dockerfile.api
-    ports:
-      - "3001:3001"
+  # 1. Metadata Store (PostgreSQL for Dagster & Metabase)
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${METABASE_DB:-metabaseappdb}
     volumes:
-      # Mount the DuckDB file so the API can read the same data generated locally
-      - ./ecommerce.duckdb:/app/ecommerce.duckdb:ro
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-admin} -d $${POSTGRES_DB:-metabaseappdb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
-  # 2. Custom Frontend (Next.js Dashboard)
+  # 2. Governed Semantic Serving API (FastAPI + DuckDB over Gold Parquet)
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    ports:
+      - "${API_PORT:-3001}:3001"
+    environment:
+      LAKEHOUSE_DIR: /opt/app/data/lakehouse
+      GOLD_DIR: /opt/app/data/lakehouse/gold
+      DBT_MANIFEST_PATH: /opt/app/my_dbt_project/target/manifest.json
+    volumes:
+      - ./data/lakehouse:/opt/app/data/lakehouse:ro
+      - ./my_dbt_project/target:/opt/app/my_dbt_project/target:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # 3. Executive Dashboard (Next.js 16 Standalone)
   dashboard:
     build:
       context: ./dashboard
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
-    restart: unless-stopped
-
-  # 3. Orchestrator (Dagster)
-  dagster:
-    build:
-      context: ./dagster_project
-      dockerfile: Dockerfile
-    ports:
-      - "4000:3000" # Map to 4000 so it doesn't conflict with Dashboard on 3000
-    volumes:
-      # Mount the entire project into Dagster so it can run the Python & dbt scripts
-      - .:/opt/dagster/app
-    restart: unless-stopped
-
-  # 4. Metadata Database (PostgreSQL)
-  postgres:
-    image: postgres:15
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: metabaseappdb
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
+      INTERNAL_API_URL: http://api:3001
+    depends_on:
+      - api
     restart: unless-stopped
 
-  # 5. Business Intelligence (Metabase)
+  # 4. Orchestrator UI (Dagster Webserver backed by Postgres)
+  dagster-webserver:
+    build:
+      context: .
+      dockerfile: dagster_project/Dockerfile
+    ports:
+      - "4000:3000"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DAGSTER_DB: ${DAGSTER_DB:-dagster}
+      METABASE_DB: ${METABASE_DB:-metabaseappdb}
+      LAKEHOUSE_DIR: /opt/app/data/lakehouse
+      WAREHOUSE_DIR: /opt/app/data/warehouse
+      BRONZE_DIR: /opt/app/data/lakehouse/bronze
+      GOLD_DIR: /opt/app/data/lakehouse/gold
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}
+    volumes:
+      - .:/opt/app
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  # 5. Orchestrator Scheduler & Daemon (Dagster Daemon)
+  dagster-daemon:
+    build:
+      context: .
+      dockerfile: dagster_project/Dockerfile
+    command: ["sh", "-c", "python dagster_project/ensure_db.py && dagster-daemon run -w $$DAGSTER_HOME/workspace.yaml"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DAGSTER_DB: ${DAGSTER_DB:-dagster}
+      METABASE_DB: ${METABASE_DB:-metabaseappdb}
+      LAKEHOUSE_DIR: /opt/app/data/lakehouse
+      WAREHOUSE_DIR: /opt/app/data/warehouse
+      BRONZE_DIR: /opt/app/data/lakehouse/bronze
+      GOLD_DIR: /opt/app/data/lakehouse/gold
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}
+    volumes:
+      - .:/opt/app
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  # 6. Self-Serve BI (Metabase + DuckDB Driver)
   metabase:
     build:
       context: ./metabase_project
       dockerfile: Dockerfile
     ports:
-      - "3003:3000" # Map to 3003
+      - "3003:3000"
     environment:
       MB_DB_TYPE: postgres
-      MB_DB_DBNAME: metabaseappdb
+      MB_DB_DBNAME: ${METABASE_DB:-metabaseappdb}
       MB_DB_PORT: 5432
-      MB_DB_USER: admin
-      MB_DB_PASS: password
+      MB_DB_USER: ${POSTGRES_USER:-admin}
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-password}
       MB_DB_HOST: postgres
     volumes:
-      # Map the local dir so Metabase can read ecommerce.duckdb
-      - .:/data:ro
+      # Directory mount so Metabase reads /data/serving.duckdb cleanly across atomic swaps
+      - ./data/warehouse:/data:ro
     depends_on:
       - postgres
     restart: unless-stopped
 
-  # 6. dbt Documentation (Data Lineage)
+  # 7. dbt Lineage & Catalog Docs Server
   dbt-docs:
-    image: python:3.10-slim
-    working_dir: /app/my_dbt_project
-    command: python -m http.server 8080 -d target
+    image: python:3.12-slim
+    command: ["python", "-m", "http.server", "8080", "-d", "/srv/dbt-docs"]
     volumes:
-      - .:/app:ro
+      - ./my_dbt_project/target:/srv/dbt-docs:ro
     ports:
       - "8080:8080"
     restart: unless-stopped
 
 volumes:
-  duckdb-data:
   postgres-data:

@@ -1,0 +1,55 @@
+version: 2
+
+sources:
+  - name: shopify
+    schema: shopify
+    description: "Raw Shopify commerce entities landed in Bronze Parquet via dlt."
+    meta:
+      external_location: "read_parquet('../data/lakehouse/bronze/{schema}/{name}/*.parquet', union_by_name=true)"
+    tables:
+      - name: customers
+        description: "Raw customer profiles with loyalty attributes."
+        loaded_at_field: updated_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 72, period: hour}
+      - name: products
+        description: "Raw product catalog with unit price and unit cost."
+        loaded_at_field: updated_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 72, period: hour}
+      - name: orders
+        description: "Raw order headers including discount codes and marketing attribution."
+        loaded_at_field: updated_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 72, period: hour}
+      - name: orders__line_items
+        description: "Child line-item array normalized by dlt from nested Shopify order payloads."
+
+  - name: stripe
+    schema: stripe
+    description: "Raw Stripe payment processing events landed in Bronze Parquet via dlt."
+    meta:
+      external_location: "read_parquet('../data/lakehouse/bronze/{schema}/{name}/*.parquet', union_by_name=true)"
+    tables:
+      - name: payments
+        description: "Payment charges, processing fees, and refunds in minor units (cents)."
+        loaded_at_field: updated_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 72, period: hour}
+
+  - name: clickstream
+    schema: clickstream
+    description: "Raw web storefront clickstream session events landed in Bronze Parquet via dlt."
+    meta:
+      external_location: "read_parquet('../data/lakehouse/bronze/{schema}/{name}/*.parquet', union_by_name=true)"
+    tables:
+      - name: events
+        description: "Session-level storefront behavioral funnel events."
+        loaded_at_field: event_timestamp
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 72, period: hour}

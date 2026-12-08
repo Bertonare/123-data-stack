@@ -1,0 +1,44 @@
+version: 2
+
+unit_tests:
+  - name: test_order_financials_net_profit_and_refund_logic
+    description: "Verify completed, refunded, and cancelled order financial math and AS-OF SCD2 COGS matching."
+    model: int_order_financials
+    given:
+      - input: ref('stg_shopify__orders')
+        rows:
+          - {order_id: 'ord_1', customer_id: 'c1', order_status: 'completed', discount_code: 'NONE', marketing_channel: 'Direct', order_date: '2026-06-15 10:00:00+00:00', updated_at: '2026-06-15 11:00:00+00:00', subtotal_amount: 100.0, discount_amount: 0.0, total_amount: 100.0}
+          - {order_id: 'ord_2', customer_id: 'c1', order_status: 'refunded', discount_code: 'NONE', marketing_channel: 'Direct', order_date: '2026-06-15 10:00:00+00:00', updated_at: '2026-06-15 11:00:00+00:00', subtotal_amount: 100.0, discount_amount: 0.0, total_amount: 100.0}
+          - {order_id: 'ord_3', customer_id: 'c1', order_status: 'cancelled', discount_code: 'NONE', marketing_channel: 'Direct', order_date: '2026-06-15 10:00:00+00:00', updated_at: '2026-06-15 11:00:00+00:00', subtotal_amount: 100.0, discount_amount: 0.0, total_amount: 100.0}
+      - input: ref('stg_shopify__order_items')
+        rows:
+          - {line_item_id: 'li_1', order_id: 'ord_1', product_id: 'p1', product_name: 'Widget', category: 'Home', unit_price: 100.0, quantity: 1, line_gross_amount: 100.0}
+          - {line_item_id: 'li_2', order_id: 'ord_2', product_id: 'p1', product_name: 'Widget', category: 'Home', unit_price: 100.0, quantity: 1, line_gross_amount: 100.0}
+          - {line_item_id: 'li_3', order_id: 'ord_3', product_id: 'p1', product_name: 'Widget', category: 'Home', unit_price: 100.0, quantity: 1, line_gross_amount: 100.0}
+      - input: ref('snp_products')
+        rows:
+          - {product_id: 'p1', cost: 40.0, dbt_valid_from: '2026-01-01 00:00:00+00:00', dbt_valid_to: '2026-07-01 00:00:00+00:00'}
+          - {product_id: 'p1', cost: 55.0, dbt_valid_from: '2026-07-01 00:00:00+00:00', dbt_valid_to: null}
+      - input: ref('stg_stripe__payments')
+        rows:
+          - {payment_id: 'pay_1', order_id: 'ord_1', payment_method: 'card', gross_amount_usd: 100.0, stripe_fee_usd: 3.2, refunded_amount_usd: 0.0}
+          - {payment_id: 'pay_2', order_id: 'ord_2', payment_method: 'card', gross_amount_usd: 100.0, stripe_fee_usd: 3.2, refunded_amount_usd: 100.0}
+    expect:
+      rows:
+        - {order_id: 'ord_1', cogs_usd: 40.0, net_revenue_usd: 100.0, net_profit_usd: 56.8}
+        - {order_id: 'ord_2', cogs_usd: 40.0, net_revenue_usd: 0.0, net_profit_usd: -3.2}
+        - {order_id: 'ord_3', cogs_usd: 0.0, net_revenue_usd: 0.0, net_profit_usd: 0.0}
+
+  - name: test_fct_orders_full_refresh_mapping
+    description: "Ensure fct_orders preserves financial totals during non-incremental build."
+    model: fct_orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_order_financials')
+        rows:
+          - {order_id: 'ord_10', customer_id: 'c1', order_status: 'completed', discount_code: 'WELCOME10', marketing_channel: 'Email', payment_method: 'apple_pay', order_date: '2026-08-01 12:00:00+00:00', updated_at: '2026-08-01 13:00:00+00:00', total_units: 2, gross_revenue_usd: 200.0, discount_amount_usd: 20.0, refunded_amount_usd: 0.0, stripe_fee_usd: 5.52, cogs_usd: 80.0, net_revenue_usd: 180.0, net_profit_usd: 94.48}
+    expect:
+      rows:
+        - {order_id: 'ord_10', net_revenue_usd: 180.0, net_profit_usd: 94.48}

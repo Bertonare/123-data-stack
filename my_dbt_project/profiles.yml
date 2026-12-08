@@ -3,4 +3,15 @@ ecommerce_profile:
   outputs:
     dev:
       type: duckdb
-      path: '../ecommerce.duckdb'
+      path: "{{ env_var('WAREHOUSE_DIR', '../data/warehouse') }}/analytics.duckdb"
+      threads: 4
+      settings:
+        memory_limit: '2GB'
+    ci:
+      type: duckdb
+      path: "{{ env_var('CI_DUCKDB_PATH', '/tmp/ci_analytics.duckdb') }}"
+      threads: 2
+    prod:
+      type: duckdb
+      path: "md:analytics_prod?motherduck_token={{ env_var('MOTHERDUCK_TOKEN', '') }}"
+      threads: 4

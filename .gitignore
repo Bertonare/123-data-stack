@@ -1,11 +1,23 @@
 # Environments
 venv/
+.venv/
 .env
 .env.local
 
-# Database
+# Database & Lakehouse Artifacts
 *.duckdb
 *.duckdb.wal
+*.parquet
+data/lakehouse/
+data/warehouse/
+data/raw/
+data/*.log
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 
 # Dependencies
 node_modules/
@@ -21,8 +33,9 @@ my_dbt_project/dbt_packages/
 my_dbt_project/target/
 my_dbt_project/logs/
 
-# Data
-data/raw/*.csv
+# Dagster runtime state
+dagster_project/.dagster/
+.dagster/
 
 # OS
 .DS_Store

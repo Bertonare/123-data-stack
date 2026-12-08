@@ -1,0 +1,328 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "Order-level financial fact table reconciling Shopify orders, SCD2 product COGS, and Stripe fees/refunds."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+      - name: order_status
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['completed', 'refunded', 'cancelled', 'pending']
+      - name: discount_code
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: marketing_channel
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: payment_method
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: order_date
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: updated_at
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: total_units
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: gross_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: discount_amount_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: refunded_amount_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: stripe_fee_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: cogs_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: net_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: net_profit_usd
+        data_type: double
+        constraints:
+          - type: not_null
+
+  - name: fct_order_items
+    description: "Line-item grain sales fact table for product and category performance analysis."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: line_item_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: customer_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: product_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: product_name
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: category
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: order_status
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: marketing_channel
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: order_date
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: updated_at
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: quantity
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: unit_price_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: unit_cost_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: gross_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: net_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+
+  - name: fct_funnel_sessions
+    description: "Session-level storefront conversion funnel fact table."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: session_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_type: varchar
+      - name: order_id
+        data_type: varchar
+      - name: marketing_channel
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: device_type
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: session_start_at
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: session_end_at
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: total_events
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: has_page_view
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: has_product_view
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: has_add_to_cart
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: has_checkout_started
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: has_order_completed
+        data_type: integer
+        constraints:
+          - type: not_null
+
+  - name: dim_customers
+    description: "Customer dimension enriched with LTV, lifetime profit, and RFM segmentation."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: first_name
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: last_name
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: email
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: country
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: age
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: gender
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: is_loyalty_member
+        data_type: boolean
+        constraints:
+          - type: not_null
+      - name: loyalty_tier
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: created_at
+        data_type: timestamptz
+        constraints:
+          - type: not_null
+      - name: total_orders
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: lifetime_value_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: lifetime_profit_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: last_order_at
+        data_type: timestamptz
+      - name: customer_segment
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['VIP', 'Repeat', 'One-Time', 'Prospect']
+
+  - name: dim_products
+    description: "Product dimension with current margin and realized sales volume."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: product_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: sku
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: product_name
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: category
+        data_type: varchar
+        constraints:
+          - type: not_null
+      - name: current_price_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: current_cost_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: gross_margin_pct
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: total_units_sold
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: total_net_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null

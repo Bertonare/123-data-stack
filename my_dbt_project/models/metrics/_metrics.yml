@@ -1,0 +1,125 @@
+version: 2
+
+models:
+  - name: metrics_executive_kpis
+    description: "Single source of truth for executive KPIs including MoM growth deltas and refund rate."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: total_gross_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: total_net_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: total_net_profit_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: total_orders
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: active_customers
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: avg_order_value_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: refund_rate_pct
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: revenue_mom_pct
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: profit_mom_pct
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: orders_mom_pct
+        data_type: double
+        constraints:
+          - type: not_null
+
+  - name: metrics_revenue_monthly
+    description: "Monthly executive revenue, net profit, and order volume trend."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: month_start
+        data_type: date
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: total_orders
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: gross_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: net_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: net_profit_usd
+        data_type: double
+        constraints:
+          - type: not_null
+
+  - name: metrics_channel_roi
+    description: "Channel-level conversion funnel and financial attribution metrics."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: marketing_channel
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: total_sessions
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: add_to_cart_sessions
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: checkout_sessions
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: converted_sessions
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: conversion_rate_pct
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: total_orders
+        data_type: bigint
+        constraints:
+          - type: not_null
+      - name: net_revenue_usd
+        data_type: double
+        constraints:
+          - type: not_null
+      - name: net_profit_usd
+        data_type: double
+        constraints:
+          - type: not_null
